@@ -443,7 +443,8 @@ details.rt summary small{font-size:13px;color:var(--mu2);font-weight:400;letter-
 #sheet{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.72);display:flex;align-items:flex-end;animation:fade .3s both}
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{transform:translateY(100%)}}
-.panel{width:100%;max-height:88%;overflow-y:auto;background:#0C0C0C;border-top:.5px solid var(--ln2);border-radius:22px 22px 0 0;padding:10px var(--g) calc(var(--sb) + 22px);display:grid;gap:14px;animation:rise .55s var(--out) both;will-change:transform}
+.panel{width:100%;max-height:88%;overflow-y:auto;background:#0C0C0C;border-top:.5px solid var(--ln2);border-radius:22px 22px 0 0;padding:10px var(--g) calc(var(--sb) + 22px);display:grid;gap:14px;animation:rise .55s var(--out) both}
+.panel.type{animation:fade .3s both}
 .grab{width:100%;height:20px;display:grid;place-items:center;touch-action:none;margin-bottom:-4px}
 .grab::before{content:"";width:36px;height:4px;border-radius:2px;background:var(--ln2)}
 .panel h2{font-size:24px;letter-spacing:-.035em}
@@ -1456,7 +1457,7 @@ document.addEventListener("change", function(ev){ if(ev.target.id === "restore-f
 /* =====================================================================
    Wake: screens, motion and events. One system, built on the brief.
    ===================================================================== */
-var BUILD = "149";
+var BUILD = "150";
 var view = $("#view"), app = $("#app"), wm = $("#wm");
 var calm = false; try{ calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 var UI = { key:"", pgEx:null, pgGrp:null, bsel:null, clock:false, month:0, intro:false, just:null, rows:[], big:null };
@@ -2096,7 +2097,7 @@ function closeClock(){
 }
 
 /* ---------- sheet, confirm, toast ---------- */
-function sheet(html){ var s = $("#sheet"); s.innerHTML = '<div class="panel" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>'; s.hidden = false; }
+function sheet(html, cls){ var s = $("#sheet"); s.getAnimations().forEach(function(q){ q.cancel(); }); s.innerHTML = '<div class="panel' + (cls ? " " + cls : "") + '" role="dialog" aria-modal="true"><div class="grab" aria-hidden="true"></div>' + html + '</div>'; s.hidden = false; }
 function closeSheet(){ var s = $("#sheet"); if(s.hidden) return; confirmFn = null; var p = s.firstChild;
   if(calm || !p || !p.animate){ s.hidden = true; s.innerHTML = ""; return; }
   var cur = p.style.transform || "translateY(0)";
@@ -2923,9 +2924,9 @@ document.addEventListener("click", function(ev){
     case "add-set": (function(){ var x = a.exercises[ei], h = histIndex()[key(x.name)], hp = h && h.last[x.sets.length] ? h.last[x.sets.length] : null;
         x.sets.push({ w:"", r:"", done:false, prev: hp ? { w:hp.w, r:hp.r } : null }); saveActive(); closeSheet(); render(); haptic(); })(); break;
     case "set-note": (function(){ var st = a.exercises[ei].sets[si];
-        sheet('<div><div class="eyebrow">' + esc(a.exercises[ei].name) + ' · set ' + (si + 1) + '</div><h2>Note</h2></div><textarea class="field" id="note-t" data-e="' + ei + '" data-s="' + si + '" placeholder="How it felt, what to change">' + esc(st.note || "") + '</textarea><button class="btn go" type="button" data-act="note-done">Done</button>');
-        setTimeout(function(){ var t = $("#note-t"); if(t) t.focus(); }, 350); })(); break;
-    case "note-done": closeSheet(); render(); break;
+        sheet('<div><div class="eyebrow">' + esc(a.exercises[ei].name) + ' · set ' + (si + 1) + '</div><h2>Note</h2></div><textarea class="field" id="note-t" autocapitalize="sentences" enterkeyhint="done" data-e="' + ei + '" data-s="' + si + '" placeholder="How it felt, what to change">' + esc(st.note || "") + '</textarea><button class="btn go" type="button" data-act="note-done">Done</button>', "type");
+        var t = $("#note-t"); if(t){ t.focus({ preventScroll:true }); try{ t.setSelectionRange(t.value.length, t.value.length); }catch(e){} } })(); break;
+    case "note-done": (function(){ var f = document.activeElement; if(f && f.blur) f.blur(); closeSheet(); render(); })(); break;
     case "plates": plateSheet({ e:a.openEx, s:curIdx(a.exercises[a.openEx]) }); break;
     case "pl-add": plSide.push(+b.dataset.v); plateShow(); haptic(); break;
     case "pl-undo": plSide.pop(); plateShow(); break;
@@ -3038,7 +3039,7 @@ document.addEventListener("change", function(ev){ var t = ev.target;
 document.addEventListener("toggle", function(ev){ var d = ev.target; if(d.dataset && d.dataset.rid){ if(d.open) S.openRoutine = d.dataset.rid; else if(S.openRoutine === d.dataset.rid) S.openRoutine = null; } }, true);
 document.addEventListener("keydown", function(ev){
   if(ev.key === "Escape" && !$("#sheet").hidden) closeSheet();
-  if(ev.key === "Enter"){ var t = ev.target; if(t.id === "w-in"){ var wb = document.querySelector('[data-act="w-use"]'); if(wb) wb.click(); } else if(t.id === "new-ex"){ var b = document.querySelector('[data-act="add-ex"]'); if(b) b.click(); } else if(t.id === "in-w" || t.id === "in-r") t.blur(); } });
+  if(ev.key === "Enter"){ var t = ev.target; if(t.id === "w-in"){ var wb = document.querySelector('[data-act="w-use"]'); if(wb) wb.click(); } else if(t.id === "new-ex"){ var b = document.querySelector('[data-act="add-ex"]'); if(b) b.click(); } else if(t.id === "in-w" || t.id === "in-r") t.blur(); else if(t.id === "note-t" && !ev.shiftKey){ ev.preventDefault(); var nd = document.querySelector('[data-act="note-done"]'); if(nd) nd.click(); } } });
 window.addEventListener("hashchange", function(){ render(); });
 
 /* ---------- installed app: offline copy, quiet updates ---------- */
@@ -3066,10 +3067,14 @@ WMS = buildRef($("#wm-ref"), 76, 36, 0.3);
 /* keyboard: keep the field being typed in clear of the keyboard and its toolbar */
 (function(){ var vv = window.visualViewport, main = document.querySelector("main"), sh = document.getElementById("sheet"); if(!vv || !main) return;
   var fix = function(){ var a = document.activeElement, kb = Math.max(0, window.innerHeight - vv.height), typing = a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && kb > 80;
-    if(typing && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0);
-    if(sh){ var inS = typing && sh.contains(a); sh.style.paddingBottom = inS ? kb + "px" : ""; sh.style.boxSizing = inS ? "border-box" : "";
-      if(inS){ var p = a.closest(".panel"); if(p){ p.style.maxHeight = Math.max(200, vv.height - 24) + "px"; var r0 = a.getBoundingClientRect(); if(r0.bottom > vv.height - 12 || r0.top < 12) a.scrollIntoView({ block:"center" }); } }
-      else { var pp = sh.querySelector(".panel"); if(pp && pp.style.maxHeight) pp.style.maxHeight = ""; } }
+    var inS = !!(sh && typing && sh.contains(a));
+    if(typing && !inS && (window.scrollY || vv.offsetTop)) window.scrollTo(0, 0);
+    if(sh){ var pp = sh.querySelector(".panel");
+      if(inS){ var top = vv.pageTop != null ? vv.pageTop : (window.scrollY + vv.offsetTop);
+        sh.style.top = top + "px"; sh.style.bottom = "auto"; sh.style.height = vv.height + "px";
+        if(pp){ pp.style.maxHeight = Math.max(160, vv.height - 24) + "px"; var pr = pp.getBoundingClientRect(), ar = a.getBoundingClientRect();
+          if(ar.bottom > pr.bottom - 8) pp.scrollTop += ar.bottom - pr.bottom + 16; else if(ar.top < pr.top + 8) pp.scrollTop -= pr.top - ar.top + 16; } }
+      else if(sh.style.height){ sh.style.top = sh.style.bottom = sh.style.height = ""; if(pp) pp.style.maxHeight = ""; } }
     if(typing && main.contains(a)){ main.style.paddingBottom = (kb + 60) + "px";
       var r = a.getBoundingClientRect(), mid = r.top + r.height / 2; if(r.bottom > vv.height - 70 || r.top < vv.height * 0.2) main.scrollTop += mid - vv.height * 0.45; }
     else if(main.style.paddingBottom) main.style.paddingBottom = ""; };
