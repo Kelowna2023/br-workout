@@ -909,6 +909,8 @@ details.rt summary small{font-size:15px;color:var(--mu);font-weight:400;letter-s
 #clock .cl-l{color:#8E9599}
 #clock .chips{background:rgba(8,16,22,.5)!important}
 #clock .mw canvas{filter:grayscale(1) brightness(1.5)}
+#clock .mw b{color:rgba(245,242,236,.86)!important}
+#clock .mw span{color:#A2A9AD!important;font-weight:400!important}
 </style>
 <style>
 /* ---- History: the shoreline ---- */
@@ -1463,7 +1465,7 @@ document.addEventListener("change", function(ev){ if(ev.target.id === "restore-f
 /* =====================================================================
    Wake: screens, motion and events. One system, built on the brief.
    ===================================================================== */
-var BUILD = "151";
+var BUILD = "152";
 var view = $("#view"), app = $("#app"), wm = $("#wm");
 var calm = false; try{ calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
 var UI = { key:"", pgEx:null, pgGrp:null, bsel:null, clock:false, month:0, intro:false, just:null, rows:[], big:null };
